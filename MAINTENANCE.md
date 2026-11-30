@@ -205,6 +205,27 @@ git tag v0.2.1 && git push origin v0.2.1
 
 ---
 
+## 本机发版的两个反复出现的坑
+
+> 详细版见 [docs/troubleshooting.md](./docs/troubleshooting.md#四发版流程中的坑)。
+
+### 1. PowerShell 重定向会把二进制写成 UTF-16
+
+写 API 推送脚本时**千万不要**用 `git cat-file blob $sha > $tmp` 再 `ReadAllBytes`：
+PowerShell 的 `>` 会输出 UTF-16LE，文件体积翻倍（实测 `shim.ts` 9376 → 19202 字节，头 `ff fe`），
+推上去的代码全坏，而本地测试全过，极难发现。
+
+用 Node（`encoding: 'buffer'`）或 Python 取二进制；每个 blob 提交后与 `git rev-parse <ref>:<path>`
+返回的 SHA 比对，不一致立即中止。
+
+### 2. GitHub 的 git push 会挂死，不是快速失败
+
+表现为几分钟无输出。`api.github.com` 仍然通，所以走 **Git Data API** 兜底。
+注意 `parents` 要用**远端 tip 的 parent**（API 提交的 SHA 与本地对应的不是同一个）。
+
+API 推送后本地与远端必然分叉，用 `git diff --stat origin/main HEAD` 确认内容一致后
+`git reset --hard origin/main` 对齐；Gitee 侧若同样分叉，确认内容一致后 `git push gitee main --force`。
+
 ## 每次改动的最低验证清单
 
 发版前逐条确认，任何一条不过就不要发：
@@ -216,3 +237,4 @@ git tag v0.2.1 && git push origin v0.2.1
 - [ ] 在真实 DSH 上装载：模型分组出现、能对话（`$DSH_HOME/.raccoon-host-heartbeat.json` 有记录）
 - [ ] 敏感数据扫描：仓库与 git 历史里没有 token / 本机路径 / 真实邮箱
 - [ ] `CHANGELOG.md` 已记录，README 的版本对应表已同步
+- [ ] README 里的测试数量徽章与实际一致（`npx vitest run` 的 `Tests N passed`）

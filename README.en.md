@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![DSH kernel](https://img.shields.io/badge/DSH-0.2.1--rc.1%20~%200.2.x-2f6f4f.svg)](#install-and-version-mapping)
-[![tests](https://img.shields.io/badge/tests-176%20passing-4b6fff.svg)](./CHANGELOG.md)
+[![tests](https://img.shields.io/badge/tests-192%20passing-4b6fff.svg)](./CHANGELOG.md)
 [![CI](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml/badge.svg)](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-raccoon-connect?color=cb3837)](https://www.npmjs.com/package/dsh-raccoon-connect)
 
@@ -17,7 +17,7 @@ Bring the models bundled in the **SenseTime 小浣熊** (XiaoHuanXiong) desktop 
 >
 > The upstream [liudapeng0311/dsh-raccoon-work](https://github.com/liudapeng0311/dsh-raccoon-work) declares support for `0.1.5-rc.1` only. On a DSH 0.2.x kernel the compatibility check **rejects it outright** — it cannot be installed. This fork adds the 0.2.x adaptation and has been verified on Windows + Desktop profile + `0.2.1-rc.2` (model group appears, chat works).
 >
-> **Nothing but the kernel adaptation was changed** — upstream protocol, token semantics, rate arithmetic, vision verdicts and probe logic are untouched. All 176 upstream tests pass. See [CHANGELOG.md](./CHANGELOG.md) for the itemised diff.
+> **Nothing but the kernel adaptation was changed** — upstream protocol, token semantics, rate arithmetic, vision verdicts and probe logic are untouched. All 176 upstream tests pass (192 total now; the extras are regression cases for error classification and stream timeouts). See [CHANGELOG.md](./CHANGELOG.md) for the itemised diff.
 >
 > The plugin skeleton follows [corrinehu/dsh-workbuddy-connect](https://github.com/corrinehu/dsh-workbuddy-connect) (MIT). The upstream protocol, token semantics, rate arithmetic and probe verdicts were rewritten against the **measured** behaviour of the 小浣熊 gateway; see `docs/upstream-protocol.md`.
 

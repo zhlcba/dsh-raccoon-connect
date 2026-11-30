@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![DSH 内核](https://img.shields.io/badge/DSH-0.2.1--rc.1%20~%200.2.x-2f6f4f.svg)](#安装与版本对应)
-[![tests](https://img.shields.io/badge/tests-176%20passing-4b6fff.svg)](./CHANGELOG.md)
+[![tests](https://img.shields.io/badge/tests-192%20passing-4b6fff.svg)](./CHANGELOG.md)
 [![CI](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml/badge.svg)](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-raccoon-connect?color=cb3837)](https://www.npmjs.com/package/dsh-raccoon-connect)
 
@@ -20,7 +20,8 @@
 > 并在 Windows + Desktop profile + `0.2.1-rc.2` 上实测可用（模型分组出现、可正常对话）。
 >
 > **除内核适配外没有改任何东西**——上游协议、令牌语义、倍率算法、识图判定、探测逻辑一律保持原样；
-> 176 个上游测试全部通过。逐条改动见 [CHANGELOG.md](./CHANGELOG.md)。
+> 上游的 176 个测试全部通过（本 fork 现共 192 个，新增的是错误分类与超时的回归用例）。
+> 逐条改动见 [CHANGELOG.md](./CHANGELOG.md)。
 >
 > 上游协议与实现思路另参考 [corrinehu/dsh-workbuddy-connect](https://github.com/corrinehu/dsh-workbuddy-connect)（MIT），
 > 但上游协议、令牌语义、倍率算法与探测判定全部按小浣熊网关的**实测行为**重写，见 `docs/upstream-protocol.md`。
@@ -61,8 +62,15 @@ dsh plugin --profile desktop add dsh-raccoon-connect
 请遵守商汤小浣熊的服务条款，详见文末[免责声明](#免责声明)。
 
 **装完看不到模型分组？**
-按顺序查：① 桌面端是否登录过（`~/.box-agent/config/auth.json` 是否存在）；② DSH 是否**完全重启**过；
-③ 跑 `dsh plugin --profile desktop exec dsh-raccoon-connect doctor` 看诊断。
+按顺序查：① 插件是否在 profile 的 `dsh.profile.bundles` 里（**`dsh plugin add` 只装包、不挂载**，
+这是最常见的原因）；② 桌面端是否登录过（`~/.box-agent/config/auth.json` 是否存在）；
+③ DSH 是否**完全重启**过（含托盘图标退出）；④ 跑 `dsh plugin --profile desktop exec dsh-raccoon-connect doctor` 看诊断。
+完整排查顺序见 [docs/troubleshooting.md](./docs/troubleshooting.md)。
+
+**报 429 了怎么办？**
+要看具体业务码，两种 429 处理方式相反：`user_model_rate_limited` 是模型级限流（换模型/等待即可）；
+`200108`「账号存在异常调用」是**账号级风控**（换模型无效、重试会加深，只能等恢复或申诉）。
+0.2.6 起插件能区分二者。详见 [docs/troubleshooting.md](./docs/troubleshooting.md#二429-限流两种完全不同的情况)。
 
 ## 功能
 
