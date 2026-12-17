@@ -3,9 +3,118 @@
 本仓库是 [liudapeng0311/dsh-raccoon-work](https://github.com/liudapeng0311/dsh-raccoon-work) 的 fork。
 上游基线为 `0.1.2`（2026-09-18，commit `1615e3f`）。
 
-**改动原则**：只补 DSH 0.2.x 的内核适配，不碰业务逻辑。上游的协议实现、令牌轮转/写回、识图判定、
+**改动原则**：只补 DSH 内核适配（0.2.x / 0.3.x），不碰业务逻辑。上游的协议实现、令牌轮转/写回、识图判定、
 倍率与促销计算、推理档位探测判定一律保持原样——这些是上游 README 里花了大量篇幅论证过的部分，
 没有实测依据就不该动。
+
+---
+
+## [0.3.1] — 2026-12-17
+
+0.3.0 实测后的三处修补。
+
+### 改动
+
+- **凭据路径兜底**：`desktopAuthCandidatesFor` 在未设置 `RACCOON_AUTH_FILE` / `BOX_AGENT_CONFIG_DIR` 时，
+  除 `~/.box-agent/config/auth.json` 外再兜底 `~/.office-raccoon/agent/config/auth.json`
+  （新版桌面端目录，与 `client-identity` 探测的 `%APPDATA%/office-raccoon` 同源）。
+  修复正常启动（没有 `BOX_AGENT_CONFIG_DIR`）时设置卡片显示「未登录」的问题。
+- **推理等级探测返回体**：`RaccoonProbeService.probe()` 成功时返回 `{ ok: true, validation, efforts }`；
+  `/probe` 的 `probe` 动作返回 `{ ok: true, state: 'ok', validation, efforts }`，与
+  `RaccoonProbeControl` 的期望一致。此前 host 只回 `{ ok: true }`，输入框「推理等级」检测每次都落进
+  「检测未完成 · 点击重试」（设置卡片里的同一操作只查 HTTP 状态，所以看似正常）。
+- **思考强度手动开关**：新增插件配置 `reasoningModelIds`（模型 id 列表，`"*"` 表示全部）与
+  `reasoningEfforts`（默认 `low / medium / high / xhigh / max`，`off` 永不提供）。网关不校验
+  `reasoning_effort`，默认探测仍如实给出「不可校验」并不给下拉；把模型写进 `reasoningModelIds` 后，
+  DSH 模型选择器会出现「推理等级」，请求会带对应的 `reasoning_effort`。
+
+### 验证
+
+`tsc` host + client 0 错误；`vitest` 199/199；`tsdown` 构建通过；桌面端真实重启后心跳
+`pluginVersion: 0.3.1`、实时目录刷新正常。
+
+---
+
+## [0.3.0] — 2026-12-17
+
+适配 DSH 0.3.0 内核（最新预发布为 `0.3.0-rc.3`，2026-12-16）：旧的范围只到 `<0.3`，
+会被 0.3.0 的兼容性校验拒绝；插件在 0.3.0 的 `ResolvedPiAiProviderProfile`、客户端插槽与
+设置命名空间上也有需要跟进的接口变化。
+
+### 改动
+
+**1. `package.json` — 兼容范围、依赖世代与清单**
+
+- 所有 `@deepseek-ai/dsh-*` peer 的并集追加 `>=0.3.0-rc.1 <0.4.0-0`（保留 0.2.x 分支）。
+  兼容性校验用 `includePrerelease` 判定，`<0.4.0-0` 才能把 0.3.x 的预发布内核一起覆盖。
+- `engines.node` 对齐 DSH 0.3.0 的要求：`^24.22.3 || >=26.13.1`。
+- `react` peer 放宽为 `^18.2.0 || ^19.3.1`（0.3.0 客户端运行在 React 19 上；0.2.x 线仍是 18）。
+  `cordis` / `schemastery` / `pi-ai` 的 peer 下限保持兼容旧线。
+- `devDependencies` 升到 `0.3.0-rc.3` 世代：cordis `~4.2.1`、schemastery `~3.20.1`、pi-ai `1.9.0`、
+  react `^19.3.1`、`@types/react ~19.3.1`；移除 0.3.0 已删除的
+  `@deepseek-ai/dsh-client-ui-settings-plugins`，补 `@deepseek-ai/dsh-client-ui-settings`。
+- `dsh.client.inject`：`dsh-client-ui-settings-plugins` → `dsh-client-ui-settings`。
+- 版本号 `0.2.6` → `0.3.0`；`package-lock.json` 重新生成。
+
+**2. `src/adapter.ts` — 0.3.0 的 `ResolvedPiAiProviderProfile`**
+
+- 新必填字段补齐（与 `dsh-llm-pi-ai` 的默认值一致）：`maxRequestImages: 50`、
+  `imageOffloadCountQuantum: 10`、`requestImageBudgetCount: 20`。
+- 0.3.0 把解析后 profile 的逐图字节上限改名为内部的 `maxImageBytes`（配置名 `requestImageMaxBytes`
+  由 `resolveProfiles()` 映射，本插件的手工 profile 绕过它），因此两个名字都写、都等于 1 MiB：
+  0.3.0 读 `maxImageBytes`，0.2.x 读 `requestImageMaxBytes`，互不影响。
+
+**3. `src/client/index.tsx`、`src/client/RaccoonPluginCard.tsx` — 卡片改为 `settings.section`**
+
+- DSH 0.2.2-rc.3 已删除 `settings.plugins.tab`（与「设置 → 内置插件」页），0.3.0 的升级指南
+  给出的替代是 `settings.section` 设置页或插件页的 `plugins.*.config`。卡片现在注册为
+  `settings.section` 条目（`id` = 变体 id，`label` = 变体显示名，`inject` 提供 `t` 与 `variant`）：
+  设置导航里出现「商汤小浣熊」页，插件页里模块匹配的 bundle/row 也会挂出该页。
+- 删除旧的无类型桥接与 `SETTINGS_TAB_SLOT` 常量，改为类型化的 `slots.inject`/`slots.register`；
+  卡片根元素由 `<li>` 改为 `<div>`（`settings.section` 渲染在普通容器里，不是列表）。
+- 类型导入迁到 `<包名>/client` 约定：`@deepseek-ai/dsh-client-ui-settings/client`、
+  `@deepseek-ai/dsh-client-ui-slots/client`，`declare module` 也改为 `/client` 路径（0.3.0 推荐写法）。
+- composer 的探测控件注册保持不变（`conversation.input.right` 仍在，`inject(sessionId)` 契约未变）。
+
+**4. `src/index.ts` — 设置命名空间对齐 Loader 入口 id**
+
+- `settingsNs` 原先写死为旧 0.1.x 的 `raccoon`，而 0.2 起 DSH 的设置命名空间就是 Loader 入口 id
+  （本插件 patch 插入的行 id 是 `llm-raccoon`）。0.3.0 的模型设置页按命名空间把 provider 行关联到
+  配置表单，错位会让 `raccoon` 行找不到表单。现在优先取 `ctx.fiber.entry.options.id`，兜底
+  `llm-raccoon`（`RACCOON_SETTINGS_NS` 同步改值）。
+- `settings.configure({ auto: true })` 按 0.3.0 的写法在 `ctx.inject(['settings'])` 子上下文里
+  显式传入所属 fiber：`settingsCtx.effect(() => settingsCtx.settings.configure({ auto: true }, ctx.fiber))`。
+
+**5. 测试**
+
+- 新增 `tests/client-registration.spec.ts`（4 个用例）：断言注册的是 `settings.section` 而非已删除的
+  `settings.plugins.tab`，条目 id/label/inject 正确，探测控件与本地化命名空间照常注册。
+- `tests/plugin-card.spec.ts` 为 React 19 补 `IS_REACT_ACT_ENVIRONMENT`，消除 `act()` 环境告警。
+
+**6. 凭据路径兜底与推理等级探测返回体（实测后补充）**
+
+- 凭据查找：`desktopAuthCandidatesFor` 在未设置 `RACCOON_AUTH_FILE` / `BOX_AGENT_CONFIG_DIR` 时，
+  除默认的 `~/.box-agent/config/auth.json` 外再兜底 `~/.office-raccoon/agent/config/auth.json`
+  （新版商汤小浣熊桌面端使用的目录，和 `client-identity` 探测的 `%APPDATA%/office-raccoon` 同源）。
+  修复正常启动（没有 agent 环境里的 `BOX_AGENT_CONFIG_DIR`）时设置卡片显示「未登录」的问题。
+- 推理等级探测：`RaccoonProbeService.probe()` 成功时改为返回 `{ ok: true, validation, efforts }`，
+  `/probe` 路由的 `probe` 动作返回 `{ ok: true, state: 'ok', validation, efforts }`，
+  与 `RaccoonProbeControl` 的期望一致。此前 host 只回 `{ ok: true }`，输入框里的「推理等级」检测
+  每次都会落进「检测未完成 · 点击重试」，而设置卡片里的同一操作因为只检查 HTTP 状态所以看似正常。
+- 新增 `tests/probe-service.spec.ts`（2 个用例）钉住返回体；`tests/auth.spec.ts` 更新为断言两个候选路径。
+
+### 验证
+
+| 项 | 结果 |
+|---|---|
+| `tsc`（host） | ✅ 0 错误（对 0.3.0-rc.3 类型） |
+| `tsc`（client） | ✅ 0 错误 |
+| `vitest` | ✅ **198 / 198 通过**（12 个原有文件 + 新增的 client-registration、probe-service） |
+| `tsdown` 构建 | ✅ 通过（目标 node24.22.3） |
+| 兼容性校验范围 | ✅ `semver.satisfies('0.3.0-rc.3', peers, {includePrerelease:true})` 全部满足 |
+| 真实 DSH `0.3.0-rc.3` 装载 | ✅ 隔离 `DSH_HOME` 的 Web profile：插件注册（心跳 `pluginVersion: 0.3.0`）、拉取实时模型目录、`/plugins/dsh-raccoon-connect/status` 经 Cookie 认证返回 200（账号 / 积分 / 模型） |
+| 客户端入口 | ✅ `__DSH_BOOT__` 含 `dsh-raccoon-connect`（带新 `inject` 列表），内核可正常提供 bundle；页面内实际渲染未逐一验证（本机浏览器自动化不可用） |
+| 0.2.x 线 | ⚠️ 本次未在 0.2.x 上重跑；范围与代码路径按兼容方式保留（上一版 0.2.6 已验证） |
 
 ---
 

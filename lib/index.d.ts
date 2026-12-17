@@ -788,6 +788,12 @@ declare class RaccoonUpstreamClient {
 //#region src/probe.d.ts
 /** What a sweep concluded about the upstream's parameter handling. */
 type RaccoonProbeValidation = 'validating' | 'non-validating' | 'unknown';
+/** Outcome of one sweep. */
+interface RaccoonProbeOutcome {
+  validation: RaccoonProbeValidation;
+  /** Accepted levels; non-empty only for a `validating` upstream. */
+  efforts: readonly string[];
+}
 //#endregion
 //#region src/probe-store.d.ts
 /** One stored observation. */
@@ -839,9 +845,11 @@ declare class RaccoonProbeStore {
 //#region src/probe-service.d.ts
 /** Why a probe request did not run. */
 type RaccoonProbeRefusal = 'no-consent' | 'not-signed-in' | 'not-candidate';
-/** Outcome of a probe request. */
+/** Outcome of a probe request; a successful sweep reports what it concluded. */
 type RaccoonProbeResult = {
   ok: true;
+  validation: RaccoonProbeOutcome['validation'];
+  efforts: readonly string[];
 } | {
   ok: false;
   reason: RaccoonProbeRefusal;
@@ -956,8 +964,13 @@ declare function startRaccoonShim(options: RaccoonShimOptions): Promise<RaccoonS
  *
  * The offered set means "the upstream did not reject this spelling", not "this
  * measurably changes what the model does".
+ *
+ * `enforcedEfforts` is the user's explicit override from plugin config (see
+ * `reasoningModelIds`): when non-empty it wins over the probe, because the
+ * gateway accepting a sentinel leaves the automatic path unable to offer any
+ * control while the user may still want the dropdown.
  */
-declare function reasoningFields(observed?: RaccoonProbeRecord): {
+declare function reasoningFields(observed?: RaccoonProbeRecord, enforcedEfforts?: readonly string[]): {
   reasoning: boolean;
   thinkingLevelMap?: ThinkingLevelMap;
 };
@@ -971,6 +984,11 @@ interface RaccoonAdapterOptions {
   resolveAttachments?: () => AttachmentStore | undefined;
   /** Look up a local probe observation for a model. */
   observe?: (modelId: string) => RaccoonProbeRecord | undefined;
+  /**
+   * Explicit per-model effort levels from plugin config, overriding the probe.
+   * Returns undefined when the model has no override.
+   */
+  reasoningFor?: (modelId: string) => readonly string[] | undefined;
 }
 /** What {@link createRaccoonAdapter} hands back. */
 interface RaccoonAdapter {
@@ -994,16 +1012,20 @@ declare const name = "llm-raccoon";
 /** The LLM registry must exist before a provider can register into it. */
 declare const inject: string[];
 /**
- * Settings namespace owning the card's section.
+ * Fallback settings namespace for this plugin's auto-generated settings form.
  *
- * The namespace is what makes the card *render*: the settings Plugins tab
- * dispatches `settings.plugin.item` by `entryKey = ns` for each served namespace
- * and skips a card whose key names no installed section. So one card needs one
- * section, and the section's schema must be split the same way as the card.
+ * Since 0.2.0 DSH derives a plugin's settings namespace from its Loader entry
+ * id (`settings.describe()` keys every namespace by `entry.options.id`); the
+ * bundled patch inserts this plugin under `llm-raccoon`. The namespace is what
+ * lets the Models settings page resolve the `raccoon` provider row back to its
+ * configuration form, so a mismatch leaves the row unlinked rather than
+ * failing — the plugin still serves models.
  */
 declare const RACCOON_SETTINGS_NS: SettingsNamespace;
 /** Resolve the sweep interval, honoring the override when it is usable. */
 declare function credentialPollMs(): number;
+/** Canonical non-off reasoning levels an explicit override may offer, in picker order. */
+declare const DEFAULT_REASONING_EFFORTS: readonly string[];
 /** Plugin configuration. */
 interface Config {
   /**
@@ -1033,6 +1055,20 @@ interface Config {
    * gateway silently discards.
    */
   textOnlyModelIds?: string[];
+  /**
+   * Model ids for which DSH's model selector should offer reasoning-effort
+   * levels even when the live probe could not prove the gateway validates
+   * `reasoning_effort`. `"*"` matches every model. The probe is honest about
+   * an unvalidating gateway by offering nothing; this list is the user's
+   * explicit opt-in when they want to set the effort anyway.
+   */
+  reasoningModelIds?: string[];
+  /**
+   * Levels offered for {@link reasoningModelIds} models. Unknown values are
+   * dropped and `off` is never offered; defaults to
+   * {@link DEFAULT_REASONING_EFFORTS}.
+   */
+  reasoningEfforts?: string[];
 }
 declare const Config: z<Config>;
 /**
@@ -1044,6 +1080,14 @@ declare const Config: z<Config>;
  * silently switch capability off for the whole roster.
  */
 declare function visionOverridesOf(config: Config): RaccoonVisionOverrides;
+/**
+ * The explicit reasoning-effort override for one model, from plugin config.
+ *
+ * A model id listed in `reasoningModelIds` ("*" = every model) gets the named
+ * levels offered in DSH's model selector; levels are normalised and only the
+ * canonical non-off ones survive. Undefined means "leave it to the probe".
+ */
+declare function reasoningEffortsFor(config: Config, modelId: string): readonly string[] | undefined;
 /**
  * Everything the running plugin holds about one provider route.
  *
@@ -1126,4 +1170,4 @@ declare function buildStatus(runtime: Runtime, probeKey: string, consent: boolea
  */
 declare function apply(ctx: Context, config: Config): void;
 //#endregion
-export { ALL_VARIANTS, Config, FALLBACK_CATALOG, MEASURED_VISION, RACCOON_PRIMARY, RACCOON_PROBE_PATH, RACCOON_SETTINGS_NS, RACCOON_STATUS_PATH, RaccoonCatalog, RaccoonCredentialStore, RaccoonUpstreamClient, type RaccoonWebStatus, Runtime, adoptIdentity, apply, badgeRows, buildStatus, classifyUpstreamError, createRaccoonAdapter, credentialPollMs, decodeJwtClaims, fetchCatalog, inject, name, parseDesktopAuth, parseModelCatalog, probeFingerprint, reasoningFields, resolveClientIdentity, resolveVision, startRaccoonShim, sweep, userDataCandidates, variantFor, visionOverridesOf };
+export { ALL_VARIANTS, Config, DEFAULT_REASONING_EFFORTS, FALLBACK_CATALOG, MEASURED_VISION, RACCOON_PRIMARY, RACCOON_PROBE_PATH, RACCOON_SETTINGS_NS, RACCOON_STATUS_PATH, RaccoonCatalog, RaccoonCredentialStore, RaccoonUpstreamClient, type RaccoonWebStatus, Runtime, adoptIdentity, apply, badgeRows, buildStatus, classifyUpstreamError, createRaccoonAdapter, credentialPollMs, decodeJwtClaims, fetchCatalog, inject, name, parseDesktopAuth, parseModelCatalog, probeFingerprint, reasoningEffortsFor, reasoningFields, resolveClientIdentity, resolveVision, startRaccoonShim, sweep, userDataCandidates, variantFor, visionOverridesOf };

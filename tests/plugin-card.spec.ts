@@ -5,6 +5,11 @@ import { RACCOON_PROBE_PATH, RACCOON_STATUS_PATH } from '../src/status-paths.ts'
 import { RaccoonPluginCard } from '../src/client/RaccoonPluginCard.tsx'
 import { en } from '../src/client/locales.ts'
 
+// React 19 warns on every act() unless the test environment opts in; the
+// suite drives react-test-renderer's act directly.
+const actEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+actEnvironment.IS_REACT_ACT_ENVIRONMENT = true
+
 /**
  * Card tests, ported from the reference plugin's suite plus the invariants
  * this card's own design rests on.

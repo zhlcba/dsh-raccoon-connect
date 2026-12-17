@@ -115,17 +115,22 @@ function optionalString(value: unknown): string | undefined {
  *
  * The app resolves its own directory as `BOX_AGENT_CONFIG_DIR` or
  * `~/.box-agent/config`, so the plugin mirrors that rather than guessing at
- * per-platform application-data roots. An explicit setting or the variant's env
- * var short-circuits the list to that one path.
+ * per-platform application-data roots. Newer desktop builds keep the local
+ * agent credential under `~/.office-raccoon/agent/config/auth.json` (the same
+ * `office-raccoon` root the client-identity probe reads), so that path is a
+ * fallback candidate: an absent default file still finds the sign-in. An
+ * explicit setting or the variant's env var short-circuits the list to that
+ * one path.
  */
 export function desktopAuthCandidatesFor(variant: RaccoonVariant): string[] {
   const fromEnv = process.env[variant.env]?.trim()
   if (fromEnv !== undefined && fromEnv !== '') return [fromEnv]
   const configured = process.env[variant.configDirEnv]?.trim()
-  const dir = configured !== undefined && configured !== ''
-    ? configured
-    : join(homedir(), ...variant.configDirRel.split('/'))
-  return [join(dir, variant.desktopFilename)]
+  if (configured !== undefined && configured !== '') return [join(configured, variant.desktopFilename)]
+  return [
+    join(homedir(), ...variant.configDirRel.split('/'), variant.desktopFilename),
+    join(homedir(), '.office-raccoon', 'agent', 'config', variant.desktopFilename),
+  ]
 }
 
 /**

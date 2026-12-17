@@ -100,8 +100,10 @@ describe('desktop credential candidates', () => {
     expect(desktopAuthCandidatesFor(RACCOON_PRIMARY)).toEqual([join(desktopDir, 'auth.json')])
 
     delete process.env.BOX_AGENT_CONFIG_DIR
-    const [candidate] = desktopAuthCandidatesFor(RACCOON_PRIMARY)
-    expect(candidate).toBe(join(homedir(), '.box-agent', 'config', 'auth.json'))
+    expect(desktopAuthCandidatesFor(RACCOON_PRIMARY)).toEqual([
+      join(homedir(), '.box-agent', 'config', 'auth.json'),
+      join(homedir(), '.office-raccoon', 'agent', 'config', 'auth.json'),
+    ])
   })
 
   it('exposes the effective paths for diagnostics and reports presence via stat', async () => {

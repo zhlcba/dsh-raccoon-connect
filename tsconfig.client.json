@@ -19,6 +19,7 @@
     "src/client",
     "tests/plugin-card.spec.ts",
     "tests/probe-composer.spec.ts",
-    "tests/slot-registration.spec.ts"
+    "tests/slot-registration.spec.ts",
+    "tests/client-registration.spec.ts"
   ]
 }

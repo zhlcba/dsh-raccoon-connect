@@ -1,7 +1,7 @@
 # 维护说明（维护者自用）
 
 本仓库是 [liudapeng0311/dsh-raccoon-work](https://github.com/liudapeng0311/dsh-raccoon-work) 的 fork，
-唯一目的是**补 DSH 0.2.x 的内核适配**。维护的复杂度主要来自两处：DSH 内核世代会变，上游小浣熊网关会变。
+唯一目的是**补 DSH 内核适配（0.2.x / 0.3.x）**。维护的复杂度主要来自两处：DSH 内核世代会变，上游小浣熊网关会变。
 
 **原则**：只做内核适配，不改业务逻辑。上游的协议实现、令牌轮转、识图判定、倍率与探测逻辑
 都是上游按实测重写过的，没有新的实测依据就不要动——改了很难解释，也容易引入回归。
@@ -44,14 +44,15 @@ Gitee 的推送很稳，GitHub 的推送经常被重置——所以流程建议�
    `0.2.2-rc.1` 会被排除。正确写法是显式列出每个 patch 元组的分支：
 
    ```
-   >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || ... || >=0.2.9-rc.1 <0.3
+   >=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || ... || >=0.2.9-rc.1 <0.3 || >=0.3.0-rc.1 <0.4.0-0
    ```
 
+   0.3.x 线用一个 `<0.4.0-0` 分支即可覆盖整条线（DSH 的兼容性校验带 `includePrerelease`）。
    **内核 patch 号升到已有分支之外时（如 `0.2.10`），必须补一条新的 `||` 分支**，
-   否则用户装不上。验证方法：
+   否则用户装不上。验证方法（注意加 `includePrerelease`，与 DSH 校验一致）：
 
    ```sh
-   node -e "const s=require('semver');console.log(s.satisfies('0.2.10-rc.1', require('./package.json').peerDependencies['@deepseek-ai/dsh-llm']))"
+   node -e "const s=require('semver');console.log(s.satisfies('0.3.0-rc.3', require('./package.json').peerDependencies['@deepseek-ai/dsh-llm'], {includePrerelease:true}))"
    ```
 3. **跑类型检查**，让编译器告诉你哪里的 API 变了：
    ```sh
@@ -59,11 +60,18 @@ Gitee 的推送很稳，GitHub 的推送经常被重置——所以流程建议�
    npx tsc -p tsconfig.json --noEmit          # host 端
    npx tsc -p tsconfig.client.json --noEmit   # client 端
    ```
-   已知的历史差异（0.1.5 → 0.2.x）：
-   - `settings.installSection()` → 移除，改 `settings.configure({ auto: true })`
-   - 渲染 slot `settings.plugin.item` → `settings.plugins.tab`，且新 slot 联合类型不含该字面量，
-     注册要走运行时桥接（见 `src/client/index.tsx` 的注释）
-4. **跑测试**：`npx vitest run`，必须全绿（当前 176 个）。
+   已知的历史差异：
+   - 0.1.5 → 0.2.x：`settings.installSection()` 移除，改 `settings.configure({ auto: true })`；
+     设置命名空间改为 Loader 入口 id（本插件是 `llm-raccoon`，不再是 `raccoon`）。
+   - 0.2.2-rc.3：`settings.plugins.tab` slot 删除 → 0.3.0 起卡片注册为 `settings.section` 设置页
+     （`src/client/index.tsx`，`tests/client-registration.spec.ts` 钉住）。
+   - 0.3.0：`ResolvedPiAiProviderProfile` 新增 `maxRequestImages` / `imageOffloadCountQuantum` /
+     `requestImageBudgetCount`，逐图字节上限在解析后 profile 里叫 `maxImageBytes`
+     （adapter 里与旧的 `requestImageMaxBytes` 并存，见 `src/adapter.ts` 的 `REQUEST_IMAGE_BUDGETS`）；
+     客户端跑在 React 19 上；类型与 `declare module` 用 `<包名>/client` 路径；
+     `dsh.client.inject` 里的包名要跟 0.3.0 的包清单对齐（`dsh-client-ui-settings-plugins` 已删除）；
+     `settings.configure` 要显式传所属 fiber（在 `ctx.inject` 的子上下文里调用时）。
+4. **跑测试**：`npx vitest run`，必须全绿（当前 198 个）。
 5. **构建**：`npx tsdown`。产物 `lib/` **要入库**——DSH 的 `github:` 安装源不跑 `prepack`，
    `lib/` 不入库的话别人装完就是坏的。
 6. **发版**：见下「发版流程」。

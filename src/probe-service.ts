@@ -20,15 +20,17 @@ import type { RaccoonCatalog } from './catalog.ts'
 import { probeFingerprint } from './probe-store.ts'
 import type { RaccoonProbeStore } from './probe-store.ts'
 import { runProbeSweep } from './probe.ts'
-import type { RaccoonProbeSend } from './probe.ts'
+import type { RaccoonProbeOutcome, RaccoonProbeSend } from './probe.ts'
 import type { RaccoonUpstreamClient } from './upstream.ts'
 import type { RaccoonWebProbeModel } from './status-paths.ts'
 
 /** Why a probe request did not run. */
 export type RaccoonProbeRefusal = 'no-consent' | 'not-signed-in' | 'not-candidate'
 
-/** Outcome of a probe request. */
-export type RaccoonProbeResult = { ok: true } | { ok: false, reason: RaccoonProbeRefusal }
+/** Outcome of a probe request; a successful sweep reports what it concluded. */
+export type RaccoonProbeResult =
+  | { ok: true; validation: RaccoonProbeOutcome['validation']; efforts: readonly string[] }
+  | { ok: false; reason: RaccoonProbeRefusal }
 
 /** Constructor dependencies. */
 export interface RaccoonProbeServiceOptions {
@@ -120,10 +122,11 @@ export class RaccoonProbeService {
     const account = credential.accountId
     const fingerprint = probeFingerprint(model)
     const send = this.makeSender(modelId)
+    let outcome: RaccoonProbeOutcome | undefined
     const sweep = async (): Promise<void> => {
       this.runningCount += 1
       try {
-        const outcome = await runProbeSweep(send)
+        outcome = await runProbeSweep(send)
         // Re-check attribution after the spend: signing out mid-sweep invalidates
         // the answer, and storing it would attribute one account's result to
         // whoever is next to read the file.
@@ -149,7 +152,11 @@ export class RaccoonProbeService {
     this.tail = chained.catch(() => {})
     this.current = chained
     await this.tail
-    return { ok: true }
+    return {
+      ok: true,
+      validation: outcome?.validation ?? 'unknown',
+      efforts: outcome?.efforts ?? [],
+    }
   }
 
   /** Forget every recorded observation. */
