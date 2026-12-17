@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![DSH kernel](https://img.shields.io/badge/DSH-0.3.0--rc.1%20~%200.3.x-2f6f4f.svg)](#install-and-version-mapping)
-[![tests](https://img.shields.io/badge/tests-198%20passing-4b6fff.svg)](./CHANGELOG.md)
+[![tests](https://img.shields.io/badge/tests-199%20passing-4b6fff.svg)](./CHANGELOG.md)
 [![CI](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml/badge.svg)](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-raccoon-connect?color=cb3837)](https://www.npmjs.com/package/dsh-raccoon-connect)
 
@@ -112,9 +112,13 @@ The card has no editor for these fields; they live in the profile's patch layer,
     # probeConsent: true      # standing authorization for effort detection; off by default since each run spends credit
     visionModelIds: []      # ids to offer with image input, whatever the tag says
     textOnlyModelIds: []    # ids to keep text-only; wins over the list above
+    # reasoningModelIds: ['*']  # offer reasoning-effort levels for these models despite the probe verdict; "*" = all
+    # reasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max']  # levels offered to those models
 ```
 
 The two lists exist for a mis-tagged upstream row (see *Image input* above): a newly listed model that reads images can be enabled without waiting for a release, and the reverse works the same way.
+
+The `reasoningModelIds` / `reasoningEfforts` pair is the manual control for thinking effort: the gateway does not validate `reasoning_effort` (see below), so by default the probe reports *not validating* and offers no picker. Adding a model id (or `*`) to `reasoningModelIds` makes DSH's model selector show reasoning-effort levels; the chosen level is sent to the gateway as `reasoning_effort`, though the plugin cannot guarantee the gateway honours it.
 
 ## How the credential is reused — and one side effect you should know about
 

@@ -2,7 +2,7 @@
   "name": "dsh-raccoon-connect",
   "displayName": "DSH 小浣熊 Connect",
   "description": "Bring SenseTime xiaohuanxiong desktop-app models into DeepSeek Harness (DSH). Works on DSH 0.3.x kernels with the 0.2.x compatibility range kept.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "author": "dsh-raccoon-work",
   "keywords": [
     "dsh-plugin",

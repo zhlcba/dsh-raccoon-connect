@@ -123,12 +123,23 @@ function withCatalogDisplay(model: RaccoonCatalogModel, now: Date): string {
  *
  * The offered set means "the upstream did not reject this spelling", not "this
  * measurably changes what the model does".
+ *
+ * `enforcedEfforts` is the user's explicit override from plugin config (see
+ * `reasoningModelIds`): when non-empty it wins over the probe, because the
+ * gateway accepting a sentinel leaves the automatic path unable to offer any
+ * control while the user may still want the dropdown.
  */
-export function reasoningFields(observed?: RaccoonProbeRecord): { reasoning: boolean, thinkingLevelMap?: ThinkingLevelMap } {
-  if (observed === undefined || observed.validation !== 'validating' || observed.efforts.length === 0) {
-    return { reasoning: false }
-  }
-  const has = (level: string): boolean => observed.efforts.includes(level)
+export function reasoningFields(
+  observed?: RaccoonProbeRecord,
+  enforcedEfforts?: readonly string[],
+): { reasoning: boolean, thinkingLevelMap?: ThinkingLevelMap } {
+  const efforts = enforcedEfforts !== undefined && enforcedEfforts.length > 0
+    ? enforcedEfforts
+    : observed !== undefined && observed.validation === 'validating' && observed.efforts.length > 0
+      ? observed.efforts
+      : undefined
+  if (efforts === undefined) return { reasoning: false }
+  const has = (level: string): boolean => efforts.includes(level)
   const map: Record<ModelThinkingLevel, string | null> = {
     off: null,
     minimal: null,
@@ -151,6 +162,11 @@ export interface RaccoonAdapterOptions {
   resolveAttachments?: () => AttachmentStore | undefined
   /** Look up a local probe observation for a model. */
   observe?: (modelId: string) => RaccoonProbeRecord | undefined
+  /**
+   * Explicit per-model effort levels from plugin config, overriding the probe.
+   * Returns undefined when the model has no override.
+   */
+  reasoningFor?: (modelId: string) => readonly string[] | undefined
 }
 
 /** What {@link createRaccoonAdapter} hands back. */
@@ -167,6 +183,7 @@ function toPiModel(
   now: Date,
   observed?: RaccoonProbeRecord,
   providerId = 'raccoon',
+  enforcedEfforts?: readonly string[],
 ): Model<Api> {
   return {
     id: model.id,
@@ -175,7 +192,7 @@ function toPiModel(
     provider: providerId,
     baseUrl,
     input: supportsVision(model) ? ['text', 'image'] : ['text'],
-    ...reasoningFields(observed),
+    ...reasoningFields(observed, enforcedEfforts),
     cost: NO_COST,
     // pi-ai needs a window; an undeclared row falls back to the gateway's own
     // smallest documented envelope rather than an invented-large one, because
@@ -205,7 +222,7 @@ export function createRaccoonAdapter(options: RaccoonAdapterOptions): RaccoonAda
     // shim's routes line up with the `/v1` prefix in place.
     const baseUrl = `${shim.baseUrl()}/v1`
     const stamp = now()
-    return catalog.current().map(model => toPiModel(model, baseUrl, stamp, observe?.(model.id), options.providerId))
+    return catalog.current().map(model => toPiModel(model, baseUrl, stamp, observe?.(model.id), options.providerId, options.reasoningFor?.(model.id)))
   }
 
   const base = createProvider({

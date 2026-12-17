@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![DSH 内核](https://img.shields.io/badge/DSH-0.3.0--rc.1%20~%200.3.x-2f6f4f.svg)](#安装与版本对应)
-[![tests](https://img.shields.io/badge/tests-198%20passing-4b6fff.svg)](./CHANGELOG.md)
+[![tests](https://img.shields.io/badge/tests-199%20passing-4b6fff.svg)](./CHANGELOG.md)
 [![CI](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml/badge.svg)](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-raccoon-connect?color=cb3837)](https://www.npmjs.com/package/dsh-raccoon-connect)
 
@@ -139,9 +139,13 @@ dsh plugin --profile desktop add link:/path/to/dsh-raccoon-connect
     # probeConsent: true      # 长期授权「检测推理等级」；默认关，每次检测都花少量积分
     visionModelIds: []      # 强制按「能识图」提供的模型 id
     textOnlyModelIds: []    # 强制按「纯文本」提供的模型 id，优先级高于上一行
+    # reasoningModelIds: ['*']  # 无视探测结论，为这些模型提供思考强度（reasoning_effort）档位；"*" = 全部模型
+    # reasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max']  # 白名单模型提供的档位
 ```
 
 `visionModelIds` / `textOnlyModelIds` 是给上游标签标错时兜底用的（见「功能」里的图片输入一节）：新模型能发图却被标成纯文本，把 id 加进前者即可，不必等插件发版；反向同理。
+
+`reasoningModelIds` / `reasoningEfforts` 给的是「思考强度」的手动控制：网关不校验 `reasoning_effort`（见下文），所以默认探测会给出「不可校验」、不提供档位。把模型 id（或 `*`）写进 `reasoningModelIds` 后，DSH 的模型选择器会出现「推理等级」，选中的档位会作为 `reasoning_effort` 发给网关；插件不保证网关真的执行它。
 
 ## 令牌是怎么复用的，以及一个必须说清的副作用
 

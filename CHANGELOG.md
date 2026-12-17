@@ -9,6 +9,32 @@
 
 ---
 
+## [0.3.1] — 2026-12-17
+
+0.3.0 实测后的三处修补。
+
+### 改动
+
+- **凭据路径兜底**：`desktopAuthCandidatesFor` 在未设置 `RACCOON_AUTH_FILE` / `BOX_AGENT_CONFIG_DIR` 时，
+  除 `~/.box-agent/config/auth.json` 外再兜底 `~/.office-raccoon/agent/config/auth.json`
+  （新版桌面端目录，与 `client-identity` 探测的 `%APPDATA%/office-raccoon` 同源）。
+  修复正常启动（没有 `BOX_AGENT_CONFIG_DIR`）时设置卡片显示「未登录」的问题。
+- **推理等级探测返回体**：`RaccoonProbeService.probe()` 成功时返回 `{ ok: true, validation, efforts }`；
+  `/probe` 的 `probe` 动作返回 `{ ok: true, state: 'ok', validation, efforts }`，与
+  `RaccoonProbeControl` 的期望一致。此前 host 只回 `{ ok: true }`，输入框「推理等级」检测每次都落进
+  「检测未完成 · 点击重试」（设置卡片里的同一操作只查 HTTP 状态，所以看似正常）。
+- **思考强度手动开关**：新增插件配置 `reasoningModelIds`（模型 id 列表，`"*"` 表示全部）与
+  `reasoningEfforts`（默认 `low / medium / high / xhigh / max`，`off` 永不提供）。网关不校验
+  `reasoning_effort`，默认探测仍如实给出「不可校验」并不给下拉；把模型写进 `reasoningModelIds` 后，
+  DSH 模型选择器会出现「推理等级」，请求会带对应的 `reasoning_effort`。
+
+### 验证
+
+`tsc` host + client 0 错误；`vitest` 199/199；`tsdown` 构建通过；桌面端真实重启后心跳
+`pluginVersion: 0.3.1`、实时目录刷新正常。
+
+---
+
 ## [0.3.0] — 2026-12-17
 
 适配 DSH 0.3.0 内核（最新预发布为 `0.3.0-rc.3`，2026-12-16）：旧的范围只到 `<0.3`，

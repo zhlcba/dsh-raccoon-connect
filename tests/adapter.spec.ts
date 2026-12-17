@@ -197,3 +197,19 @@ describe('displaysAsFree', () => {
     expect(displaysAsFree(model('d', 'D'))).toBe(false)
   })
 })
+
+describe('reasoningFields explicit override', () => {
+  it('offers the configured levels even when the probe declined', () => {
+    const out = reasoningFields(probeRecord({ validation: 'non-validating' }), ['low', 'high', 'max'])
+    expect(out.reasoning).toBe(true)
+    expect(out.thinkingLevelMap).toStrictEqual({
+      off: null,
+      minimal: null,
+      low: 'low',
+      medium: null,
+      high: 'high',
+      xhigh: null,
+      max: 'max',
+    })
+  })
+})

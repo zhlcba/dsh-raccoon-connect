@@ -118,6 +118,9 @@ const CATALOG_RETRY_SWEEPS = 10
 /** How long a fetched balance answer stays presentable before being re-read. */
 const POINTS_TTL_MS = 60_000
 
+/** Canonical non-off reasoning levels an explicit override may offer, in picker order. */
+export const DEFAULT_REASONING_EFFORTS: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max']
+
 /** Plugin configuration. */
 export interface Config {
   /**
@@ -147,6 +150,20 @@ export interface Config {
    * gateway silently discards.
    */
   textOnlyModelIds?: string[]
+  /**
+   * Model ids for which DSH's model selector should offer reasoning-effort
+   * levels even when the live probe could not prove the gateway validates
+   * `reasoning_effort`. `"*"` matches every model. The probe is honest about
+   * an unvalidating gateway by offering nothing; this list is the user's
+   * explicit opt-in when they want to set the effort anyway.
+   */
+  reasoningModelIds?: string[]
+  /**
+   * Levels offered for {@link reasoningModelIds} models. Unknown values are
+   * dropped and `off` is never offered; defaults to
+   * {@link DEFAULT_REASONING_EFFORTS}.
+   */
+  reasoningEfforts?: string[]
 }
 
 const AUTH_FILE_FIELD = z.string()
@@ -157,12 +174,18 @@ const VISION_MODEL_IDS_FIELD = z.array(z.string()).default([])
   .description('模型 id 白名单：无视目录标签，一律按支持识图提供图片输入')
 const TEXT_ONLY_MODEL_IDS_FIELD = z.array(z.string()).default([])
   .description('模型 id 黑名单：一律按纯文本提供，优先级高于识图白名单')
+const REASONING_MODEL_IDS_FIELD = z.array(z.string()).default([])
+  .description('模型 id 白名单：无视探测结论，为这些模型提供思考强度（reasoning_effort）档位；"*" 表示全部模型')
+const REASONING_EFFORTS_FIELD = z.array(z.string()).default([...DEFAULT_REASONING_EFFORTS])
+  .description('白名单模型提供的思考强度档位（默认 low / medium / high / xhigh / max）')
 
 export const Config: z<Config> = z.object({
   authFile: AUTH_FILE_FIELD,
   probeConsent: PROBE_CONSENT_FIELD,
   visionModelIds: VISION_MODEL_IDS_FIELD,
   textOnlyModelIds: TEXT_ONLY_MODEL_IDS_FIELD,
+  reasoningModelIds: REASONING_MODEL_IDS_FIELD,
+  reasoningEfforts: REASONING_EFFORTS_FIELD,
 })
 
 /** The settings section: the same fields the card is allowed to edit. */
@@ -171,6 +194,8 @@ const SECTION: z<Config> = z.object({
   probeConsent: PROBE_CONSENT_FIELD,
   visionModelIds: VISION_MODEL_IDS_FIELD,
   textOnlyModelIds: TEXT_ONLY_MODEL_IDS_FIELD,
+  reasoningModelIds: REASONING_MODEL_IDS_FIELD,
+  reasoningEfforts: REASONING_EFFORTS_FIELD,
 })
 
 /**
@@ -186,6 +211,25 @@ export function visionOverridesOf(config: Config): RaccoonVisionOverrides {
     .map(id => id.trim())
     .filter(id => id !== '')
   return { imageInput: idsOf(config.visionModelIds), textOnly: idsOf(config.textOnlyModelIds) }
+}
+
+/**
+ * The explicit reasoning-effort override for one model, from plugin config.
+ *
+ * A model id listed in `reasoningModelIds` ("*" = every model) gets the named
+ * levels offered in DSH's model selector; levels are normalised and only the
+ * canonical non-off ones survive. Undefined means "leave it to the probe".
+ */
+export function reasoningEffortsFor(config: Config, modelId: string): readonly string[] | undefined {
+  const ids = (config.reasoningModelIds ?? []).map(id => id.trim()).filter(id => id !== '')
+  if (!ids.includes('*') && !ids.includes(modelId)) return undefined
+  const raw = config.reasoningEfforts ?? DEFAULT_REASONING_EFFORTS
+  const levels: string[] = []
+  for (const value of raw) {
+    const level = value.trim().toLowerCase()
+    if (DEFAULT_REASONING_EFFORTS.includes(level) && !levels.includes(level)) levels.push(level)
+  }
+  return levels.length > 0 ? levels : undefined
 }
 
 /**
@@ -499,7 +543,7 @@ export async function buildStatus(runtime: Runtime, probeKey: string, consent: b
  * model descriptors capture the shim's base URL at construction time.
  * Registration is unconditional; catalog visibility is what gates the group.
  */
-async function bootstrap(ctx: Context, runtime: Runtime): Promise<() => void> {
+async function bootstrap(ctx: Context, runtime: Runtime, current: () => Config): Promise<() => void> {
   const shim = await startRaccoonShim({
     accessToken: async () => (await runtime.store.resolve()).accessToken,
     upstream: runtime.client,
@@ -512,6 +556,7 @@ async function bootstrap(ctx: Context, runtime: Runtime): Promise<() => void> {
     shim,
     catalog: runtime.catalog,
     resolveAttachments: () => ctx.get('attachments'),
+    reasoningFor: modelId => reasoningEffortsFor(current(), modelId),
     observe: modelId => {
       const model = runtime.catalog.current().find(entry => entry.id === modelId)
       const account = runtime.account
@@ -613,7 +658,7 @@ export function apply(ctx: Context, config: Config): void {
 
   const start = async (): Promise<void> => {
     try {
-      disposeRegistration = await bootstrap(ctx, runtime)
+      disposeRegistration = await bootstrap(ctx, runtime, current)
     } catch (error: unknown) {
       ctx.logger.error('dsh-raccoon-connect: provider registration failed', error)
       return
