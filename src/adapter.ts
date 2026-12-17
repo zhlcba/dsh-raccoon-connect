@@ -34,15 +34,22 @@ import type { RaccoonShim } from './shim.ts'
 export const RACCOON_STREAM_IDLE_TIMEOUT_MS = 300_000
 
 /**
- * Image-request budgets at the dsh-llm-pi-ai defaults (the profile type made
- * them required in 0.1.1-rc.2). They bound requests to models whose image-input
- * verdict ({@link supportsVision}, measured rather than tag-governed) says they
- * read images; the rest are described as text-only to pi-ai, so an image never
- * reaches them in the first place.
+ * Image-request budgets at the dsh-llm-pi-ai defaults.
+ *
+ * The 0.3.0 resolved profile made the count limits required and renamed its
+ * internal per-image cap to `maxImageBytes` (the configured spelling
+ * `requestImageMaxBytes` is mapped to it by `resolveProfiles()`, which this
+ * hand-built profile bypasses). The older 0.2.x profile still reads
+ * `requestImageMaxBytes`, so both spellings carry the same 1 MiB cap: each
+ * kernel ignores the other's key.
  */
 const REQUEST_IMAGE_BUDGETS = {
   maxRequestImageBytes: 20_971_520,
+  maxRequestImages: 50,
+  imageOffloadCountQuantum: 10,
+  requestImageBudgetCount: 20,
   requestImagePixelBudget: 4_194_304,
+  maxImageBytes: 1_048_576,
   requestImageMaxBytes: 1_048_576,
 } as const
 

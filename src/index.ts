@@ -61,14 +61,27 @@ export const name = 'llm-raccoon'
 export const inject = ['llm']
 
 /**
- * Settings namespace owning the card's section.
+ * Fallback settings namespace for this plugin's auto-generated settings form.
  *
- * The namespace is what makes the card *render*: the settings Plugins tab
- * dispatches `settings.plugin.item` by `entryKey = ns` for each served namespace
- * and skips a card whose key names no installed section. So one card needs one
- * section, and the section's schema must be split the same way as the card.
+ * Since 0.2.0 DSH derives a plugin's settings namespace from its Loader entry
+ * id (`settings.describe()` keys every namespace by `entry.options.id`); the
+ * bundled patch inserts this plugin under `llm-raccoon`. The namespace is what
+ * lets the Models settings page resolve the `raccoon` provider row back to its
+ * configuration form, so a mismatch leaves the row unlinked rather than
+ * failing — the plugin still serves models.
  */
-export const RACCOON_SETTINGS_NS = 'raccoon' as SettingsNamespace
+export const RACCOON_SETTINGS_NS = 'llm-raccoon' as SettingsNamespace
+
+/**
+ * The namespace this process actually mounts under: the live Loader entry id
+ * when DSH exposes one (the plugin can be composed under another id), else the
+ * id the bundled patch inserts.
+ */
+function settingsNamespaceOf(ctx: Context): SettingsNamespace {
+  const entry = (ctx.fiber as { entry?: { options?: { id?: unknown } } }).entry
+  const id = entry?.options?.id
+  return typeof id === 'string' && id.length > 0 ? id as SettingsNamespace : RACCOON_SETTINGS_NS
+}
 
 /**
  * How often the credential files are re-checked, in milliseconds.
@@ -518,7 +531,7 @@ async function bootstrap(ctx: Context, runtime: Runtime): Promise<() => void> {
     releaseDirectory = ctx.llm.registerConfigurableProviders([{
       provider: RACCOON_PRIMARY.id,
       displayName: RACCOON_PRIMARY.displayName,
-      settingsNs: RACCOON_SETTINGS_NS,
+      settingsNs: settingsNamespaceOf(ctx),
       settingsPath: [],
       declared: false,
     }])
@@ -558,14 +571,14 @@ export function apply(ctx: Context, config: Config): void {
   let stopped = false
   let disposeRegistration: (() => void) | undefined
 
-  // Settings section (DSH >= 0.2.0): the old `settings.installSection` API was
-  // removed with the settings-service rework. Newer kernels derive forms from
-  // the Config schema itself, so registering a page policy is all that is left;
-  // without a settings service the plugin still serves models, just with no
-  // user-editable fields. Kept inside `inject` so a profile without the
-  // service never fails to mount.
+  // Settings section (DSH >= 0.2.0): the kernel derives forms from the Config
+  // schema itself, so registering a page policy is all that is left; without a
+  // settings service the plugin still serves models, just with no user-editable
+  // fields. Kept inside `inject` so a profile without the service never fails
+  // to mount. 0.3.0 requires the owning fiber explicitly: a configure() called
+  // on the injected child context otherwise keys the policy to the child.
   ctx.inject(['settings'], settingsCtx => {
-    settingsCtx.settings.configure({ auto: true })
+    settingsCtx.effect(() => settingsCtx.settings.configure({ auto: true }, ctx.fiber))
   })
 
   // Same-origin routes behind the card. Optional: a profile with no web server

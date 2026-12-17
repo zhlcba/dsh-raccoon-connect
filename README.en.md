@@ -3,8 +3,8 @@
 [中文](./README.md) | English
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![DSH kernel](https://img.shields.io/badge/DSH-0.2.1--rc.1%20~%200.2.x-2f6f4f.svg)](#install-and-version-mapping)
-[![tests](https://img.shields.io/badge/tests-192%20passing-4b6fff.svg)](./CHANGELOG.md)
+[![DSH kernel](https://img.shields.io/badge/DSH-0.3.0--rc.1%20~%200.3.x-2f6f4f.svg)](#install-and-version-mapping)
+[![tests](https://img.shields.io/badge/tests-196%20passing-4b6fff.svg)](./CHANGELOG.md)
 [![CI](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml/badge.svg)](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-raccoon-connect?color=cb3837)](https://www.npmjs.com/package/dsh-raccoon-connect)
 
@@ -13,11 +13,11 @@
 
 Bring the models bundled in the **SenseTime 小浣熊** (XiaoHuanXiong) desktop app — GLM-5.3, GLM-5.3-Flash, Kimi-K3, SenseNova-6.8-Flash-Lite, DeepSeek-V4.1-Flash and whatever else your account is served — into DeepSeek Harness. Pick them in the model selector and talk: **no API key to paste.** The plugin reuses the desktop app's stored sign-in and follows account switches automatically.
 
-> ### This is a fork: it adds DSH 0.2.x support
+> ### This is a fork: it adds DSH 0.3.x support
 >
-> The upstream [liudapeng0311/dsh-raccoon-work](https://github.com/liudapeng0311/dsh-raccoon-work) declares support for `0.1.5-rc.1` only. On a DSH 0.2.x kernel the compatibility check **rejects it outright** — it cannot be installed. This fork adds the 0.2.x adaptation and has been verified on Windows + Desktop profile + `0.2.1-rc.2` (model group appears, chat works).
+> The upstream [liudapeng0311/dsh-raccoon-work](https://github.com/liudapeng0311/dsh-raccoon-work) declares support for `0.1.5-rc.1` only. On a DSH 0.2.x / 0.3.x kernel the compatibility check **rejects it outright** — it cannot be installed. This fork first added the 0.2.x adaptation and now targets 0.3.0: verified on Windows + Web profile + `0.3.0-rc.3` (plugin registers, live model catalog and status route work).
 >
-> **Nothing but the kernel adaptation was changed** — upstream protocol, token semantics, rate arithmetic, vision verdicts and probe logic are untouched. All 176 upstream tests pass (192 total now; the extras are regression cases for error classification and stream timeouts). See [CHANGELOG.md](./CHANGELOG.md) for the itemised diff.
+> **Nothing but the kernel adaptation was changed** — upstream protocol, token semantics, rate arithmetic, vision verdicts and probe logic are untouched. All 176 upstream tests pass (196 total now; the extras are regression cases for error classification, stream timeouts and the 0.3.0 client registration). See [CHANGELOG.md](./CHANGELOG.md) for the itemised diff.
 >
 > The plugin skeleton follows [corrinehu/dsh-workbuddy-connect](https://github.com/corrinehu/dsh-workbuddy-connect) (MIT). The upstream protocol, token semantics, rate arithmetic and probe verdicts were rewritten against the **measured** behaviour of the 小浣熊 gateway; see `docs/upstream-protocol.md`.
 
@@ -44,7 +44,7 @@ No second sign-in: the plugin reads the credential file the desktop app already 
 No. The plugin reads a credential **file** (`~/.box-agent/config/auth.json`), not a live process. As long as the app has signed in once and the credential is still valid, it works with the app closed. You only need the app for: first sign-in, a revoked/expired credential, or an account switch.
 
 **Which DSH versions are supported?**
-This fork supports `0.2.1-rc.1` – `0.2.x` (verified on `0.2.1-rc.2`). For upstream's 0.1.x line use the [upstream repo](https://github.com/liudapeng0311/dsh-raccoon-work). Installing the wrong generation is refused by DSH's compatibility check — that is a guard, not a bug.
+This fork targets `0.3.x` (from `0.3.0-rc.1`, verified on `0.3.0-rc.3`) while keeping the `0.2.1-rc.1` – `0.2.x` compatibility range (the 0.2.x line was verified by `0.2.6`). For upstream's 0.1.x line use the [upstream repo](https://github.com/liudapeng0311/dsh-raccoon-work). Installing the wrong generation is refused by DSH's compatibility check — that is a guard, not a bug.
 
 **Will it spend my credit?**
 Yes — your own 小浣熊 account's credit. The plugin only forwards requests locally; it does not proxy, does not upload your data, and credentials never leave the machine. Respect SenseTime's terms of service; see the disclaimer at the end.
@@ -62,7 +62,7 @@ Check in order: ① has the desktop app ever signed in (`~/.box-agent/config/aut
 
 - **Thinking output.** The gateway streams reasoning in a non-standard `delta.reasoning_content` field; it is passed through unchanged, so the harness renders it as a reasoning stream.
 
-- **Status and refresh.** Settings → Plugins → 商汤小浣熊 shows the account, identity (personal/organization), token expiry, remaining credit, and whether the roster on screen is live, restored-from-disk, or the built-in fallback — plus the reason the last fetch failed, and a manual refresh.
+- **Status and refresh.** The 商汤小浣熊 settings page (also shown on the Plugins page for the `llm-raccoon` row of `dsh-raccoon-connect`) shows the account, identity (personal/organization), token expiry, remaining credit, and whether the roster on screen is live, restored-from-disk, or the built-in fallback — plus the reason the last fetch failed, and a manual refresh.
 
 - **Reasoning-effort detection** exists in the card and the composer, and deliberately makes no guesses (see below for why it usually reports *not validating*).
 
@@ -87,22 +87,19 @@ Then **fully quit DSH (tray included) and start it again**, and look for the 商
 
 | Plugin | Required DSH core | Node | Verified |
 |---|---|---|---|
-| `0.2.x` (this fork) | explicit union of the `0.2.1-rc.1` – `0.2.9` prerelease lines (see note) | `^22.19.0 \|\| >=24.0.0` | Windows + Desktop, `0.2.1-rc.2` ✅ |
+| `0.3.x` (this fork) | explicit union of the `0.2.1-rc.1` – `0.2.9` and `0.3.0-rc.1`+ prerelease lines (see note) | `^24.22.3 \|\| >=26.13.1` | Windows + Web profile, `0.3.0-rc.3` ✅ (0.2.x line verified by `0.2.6`) |
+| `0.2.x` (this fork, older) | explicit union of the `0.2.1-rc.1` – `0.2.9` prerelease lines | `^22.19.0 \|\| >=24.0.0` | Windows + Desktop, `0.2.1-rc.2` ✅ |
 | `0.1.x` (upstream) | `0.1.5-rc.1` | same | upstream verified Web profile only |
 
 Note: **do not write the range as `>=0.2.1-rc.1 <0.3`**. Under node-semver a prerelease version is
 only accepted when the range contains a comparator that shares its exact `major.minor.patch` tuple
 *and* itself carries a prerelease tag — so that form silently **excludes `0.2.2` and later
 prerelease kernels**. `package.json` therefore spells the branches out:
-`>=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || … || >=0.2.9-rc.1 <0.3`.
-When you move to a new kernel generation, shift the whole set together (the 0.2.1 entry in
-`CHANGELOG` walks through it).
+`>=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || … || >=0.2.9-rc.1 <0.3 || >=0.3.0-rc.1 <0.4.0-0`.
+When you move to a new kernel generation, shift the whole set together (the 0.2.1 and 0.3.0 entries in
+`CHANGELOG` walk through it).
 
-Verification scope of this fork: Windows, Desktop profile, DSH `0.2.1-rc.2` — the plugin registers
-(`$DSH_HOME/.raccoon-host-heartbeat.json`), the model group appears in the picker, and selected models
-send and receive. The settings card is contributed through a runtime bridge (the new kernel's render slot
-union does not include it); whether the card renders was not verified item by item, and its absence does
-not affect the model channel. `dsh.client.platform` is still declared as `web`.
+Verification scope of this version (0.3.0): Windows, Web profile, DSH `0.3.0-rc.3` (the desktop app's bundled runtime, isolated `DSH_HOME`) — the plugin registers (`$DSH_HOME/.raccoon-host-heartbeat.json`, `pluginVersion` 0.3.0), fetches the live model catalog, and `/plugins/dsh-raccoon-connect/status` answers 200 with account/credit/model data under browser-cookie authentication. The client entry `dsh-raccoon-connect` appears in the `__DSH_BOOT__` entries with the updated `inject` list, and the kernel serves the bundle. The settings card is now a `settings.section` page (the `settings.plugins.tab` slot was removed in 0.2.2-rc.3): the Settings navigation lists the 商汤小浣熊 page and the Plugins page shows it on the matching row; actual rendering inside a browser was not verified item by item. `dsh.client.platform` is still declared as `web`.
 
 ## Configuration
 

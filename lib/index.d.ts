@@ -994,12 +994,14 @@ declare const name = "llm-raccoon";
 /** The LLM registry must exist before a provider can register into it. */
 declare const inject: string[];
 /**
- * Settings namespace owning the card's section.
+ * Fallback settings namespace for this plugin's auto-generated settings form.
  *
- * The namespace is what makes the card *render*: the settings Plugins tab
- * dispatches `settings.plugin.item` by `entryKey = ns` for each served namespace
- * and skips a card whose key names no installed section. So one card needs one
- * section, and the section's schema must be split the same way as the card.
+ * Since 0.2.0 DSH derives a plugin's settings namespace from its Loader entry
+ * id (`settings.describe()` keys every namespace by `entry.options.id`); the
+ * bundled patch inserts this plugin under `llm-raccoon`. The namespace is what
+ * lets the Models settings page resolve the `raccoon` provider row back to its
+ * configuration form, so a mismatch leaves the row unlinked rather than
+ * failing — the plugin still serves models.
  */
 declare const RACCOON_SETTINGS_NS: SettingsNamespace;
 /** Resolve the sweep interval, honoring the override when it is usable. */

@@ -1,6 +1,6 @@
 /**
- * Browser half: 小浣熊 account status inside Plugin configuration, plus the
- * composer-side reasoning-effort control.
+ * Browser half: 小浣熊 account status settings page, plus the composer-side
+ * reasoning-effort control.
  *
  * A dsh client module is a plain ES module exporting `name`, `inject`, and
  * `apply(ctx, config)`; there is no definePlugin wrapper. This file registers
@@ -9,9 +9,9 @@
  */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type {} from '@deepseek-ai/dsh-client-ui-settings-plugins/client'
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-model-selection/client'
@@ -21,7 +21,7 @@ import type { RaccoonPluginCardInjected } from './RaccoonPluginCard.tsx'
 import { en, zh } from './locales.ts'
 import type { RaccoonSettingsKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** 小浣熊 plugin card copy. */
     'settings.raccoon': RaccoonSettingsKey
@@ -56,35 +56,22 @@ export function apply(ctx: ClientContext): void {
     const namespace = 'settings.raccoon'
     ctx.effect(() => ctx.locale.register(namespace, { zh, en }), 'dsh-raccoon-connect: settings copy')
     const t = ctx.locale.bind(namespace) as RaccoonPluginCardInjected['t']
-    // One card per variant. They show different accounts, balances, and model
-    // sets, so a single merged card could not say which account a number
-    // belongs to. The slot is key-dispatched: N keys, one component — adding
-    // a product means appending its descriptor to CARD_VARIANTS.
-    // DSH >= 0.2.0: the settings-plugins tab slot is not part of the render
-    // slot union exported by the installed client types, and its registration
-    // shape (`key`/`priority`) no longer type-checks against the new slot API
-    // either. The card is therefore contributed through an untyped bridge: at
-    // runtime the slot either exists (card renders as before) or does not
-    // (registration throws and the catch below degrades to no card). The host
-    // provider — models, catalog, credentials — is entirely independent of it.
-    type SlotName = Parameters<typeof ctx.slots.inject>[0]
-    const SETTINGS_TAB_SLOT = 'settings.plugins.tab' as SlotName
+    // One settings page per variant. They show different accounts, balances,
+    // and model sets, so a single merged page could not say which account a
+    // number belongs to. DSH removed `settings.plugins.tab` (with the
+    // Built-in plugins settings page) in 0.2.2-rc.3; the documented
+    // replacement is a `settings.section` page: Settings lists every section
+    // in its navigation, and the Plugins page also shows the section on the
+    // bundle/row whose module registered it. Adding a product means appending
+    // its descriptor to CARD_VARIANTS.
     for (const [index, variant] of CARD_VARIANTS.entries()) {
-      const register = ctx.slots.register as unknown as (
-        options: Record<string, unknown>,
-        component: typeof RaccoonPluginCard,
-      ) => () => void
-      ctx.slots.inject(SETTINGS_TAB_SLOT, () =>
-        register(
-          {
-            name: SETTINGS_TAB_SLOT,
-            key: variant.id,
-            priority: 30 - index,
-            inject: (): RaccoonPluginCardInjected => ({ t, variant }),
-          },
-          RaccoonPluginCard,
-        ),
-      )
+      ctx.slots.inject('settings.section', () => ctx.slots.register({
+        name: 'settings.section',
+        id: variant.id,
+        order: 60 - index,
+        label: () => variant.displayName,
+        inject: (): RaccoonPluginCardInjected => ({ t, variant }),
+      }, RaccoonPluginCard))
     }
     // A single composer entry for every session; the selected provider picks
     // the variant (and routes) it acts on, and any other provider renders the

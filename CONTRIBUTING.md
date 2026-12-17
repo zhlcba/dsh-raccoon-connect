@@ -6,7 +6,7 @@
 ## 本仓库的定位
 
 这是 [liudapeng0311/dsh-raccoon-work](https://github.com/liudapeng0311/dsh-raccoon-work) 的 fork，
-**唯一目的是补 DSH 0.2.x 的内核适配**。
+**唯一目的是补 DSH 内核适配（0.2.x / 0.3.x）**。
 
 上游已经用实测重写过整套业务逻辑——协议实现、令牌轮转、识图判定、计费倍率、能力探测。
 **没有新的实测依据就不要动这些代码**：改了很难解释，也很容易引入回归。
@@ -73,8 +73,8 @@ npx tsdown                                 # 构建通过
 
 ## Contributing (English)
 
-This repository is a narrowly scoped fork whose only purpose is adding **DSH 0.2.x
-kernel support**. Upstream's protocol, auth, billing and capability logic is
+This repository is a narrowly scoped fork whose only purpose is adding **DSH
+kernel support (0.2.x / 0.3.x)**. Upstream's protocol, auth, billing and capability logic is
 intentionally left untouched — please do not change it without measured evidence.
 
 Welcome: kernel adaptation, compatibility fixes, bug fixes with reproduction

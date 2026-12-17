@@ -19,7 +19,7 @@ jobs:
           node-version: '24'
           cache: npm
 
-      # 本项目的 peerDependencies 是版本区间（>=0.2.1-rc.1 <0.3），
+      # 本项目的 peerDependencies 是版本区间（>=0.2.1-rc.1 <0.3 || >=0.3.0-rc.1 <0.4.0-0），
       # npm 严格解析容易因可选 peer 报错，用 legacy 模式安装。
       - name: Install
         run: npm ci --legacy-peer-deps

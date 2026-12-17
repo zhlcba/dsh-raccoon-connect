@@ -21,8 +21,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import type {} from '@deepseek-ai/dsh-client-ui-settings-plugins/client'
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import { RACCOON_PROBE_PATH, RACCOON_STATUS_PATH } from '../status-paths.ts'
 import type {
   RaccoonProbeAction,
@@ -77,12 +76,12 @@ export const RACCOON_CARD: RaccoonCardVariant = {
 export const CARD_VARIANTS: readonly RaccoonCardVariant[] = [RACCOON_CARD]
 
 /**
- * Props delivered by the Plugin configuration item slot.
+ * Props delivered by the `settings.section` slot that mounts this card.
  *
- * DSH >= 0.2.0 no longer exports `settings.plugins.tab` in the render slot
- * union, so the runtime props are widened to `Record<string, unknown>` rather
- * than keyed off the removed literal. The card only reads the `inject`-ed
- * fields, which the caller supplies (see `client/index.tsx`).
+ * DSH 0.3.0 places plugin settings pages through the typed `settings.section`
+ * list slot (the old `settings.plugins.tab` slot was removed in 0.2.2-rc.3).
+ * The card reads only its `inject`-ed fields; the owner props (`close`) and
+ * framework standard props ride along untouched.
  */
 export type RaccoonPluginCardProps =
   Record<string, unknown>
@@ -725,7 +724,7 @@ export function RaccoonPluginCard({ t, variant = RACCOON_CARD }: RaccoonPluginCa
         : t('signedOut')
 
   return (
-    <li style={cardStyle}>
+    <div style={cardStyle}>
       <button
         type="button"
         style={headerStyle}
@@ -897,6 +896,6 @@ export function RaccoonPluginCard({ t, variant = RACCOON_CARD }: RaccoonPluginCa
             {status?.status === 'error' ? <p style={errorStyle}>{status.message}</p> : null}
           </div>
         : null}
-    </li>
+    </div>
   )
 }

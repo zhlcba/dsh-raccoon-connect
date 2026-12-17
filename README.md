@@ -1,8 +1,8 @@
 # DSH 小浣熊 Connect
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![DSH 内核](https://img.shields.io/badge/DSH-0.2.1--rc.1%20~%200.2.x-2f6f4f.svg)](#安装与版本对应)
-[![tests](https://img.shields.io/badge/tests-192%20passing-4b6fff.svg)](./CHANGELOG.md)
+[![DSH 内核](https://img.shields.io/badge/DSH-0.3.0--rc.1%20~%200.3.x-2f6f4f.svg)](#安装与版本对应)
+[![tests](https://img.shields.io/badge/tests-196%20passing-4b6fff.svg)](./CHANGELOG.md)
 [![CI](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml/badge.svg)](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-raccoon-connect?color=cb3837)](https://www.npmjs.com/package/dsh-raccoon-connect)
 
@@ -13,14 +13,14 @@
 接进 **DeepSeek Harness**，在 DSH 的对话窗口里直接选、直接用——**不用填任何 API Key**。
 插件复用桌面端自己的登录态，账号切换自动跟随，模型名后面还带着上游的计费倍率与促销标签。
 
-> ### 这是带 DSH 0.2.x 支持的 fork
+> ### 这是带 DSH 0.3.x 支持的 fork
 >
 > 上游 [liudapeng0311/dsh-raccoon-work](https://github.com/liudapeng0311/dsh-raccoon-work) 只声明支持 `0.1.5-rc.1`，
-> 在 DSH 0.2.x 内核上会被兼容性校验**直接拒绝、装不上**。本 fork 把内核适配补到 0.2.x，
-> 并在 Windows + Desktop profile + `0.2.1-rc.2` 上实测可用（模型分组出现、可正常对话）。
+> 在 DSH 0.2.x / 0.3.x 内核上会被兼容性校验**直接拒绝、装不上**。本 fork 先把内核适配补到 0.2.x，
+> 现在适配到 0.3.0：在 Windows + Web profile + `0.3.0-rc.3` 上实测可用（插件注册、实时模型目录与状态路由正常）。
 >
 > **除内核适配外没有改任何东西**——上游协议、令牌语义、倍率算法、识图判定、探测逻辑一律保持原样；
-> 上游的 176 个测试全部通过（本 fork 现共 192 个，新增的是错误分类与超时的回归用例）。
+> 上游的 176 个测试全部通过（本 fork 现共 196 个，新增的是错误分类、超时与 0.3.0 客户端注册的回归用例）。
 > 逐条改动见 [CHANGELOG.md](./CHANGELOG.md)。
 >
 > 上游协议与实现思路另参考 [corrinehu/dsh-workbuddy-connect](https://github.com/corrinehu/dsh-workbuddy-connect)（MIT），
@@ -50,7 +50,8 @@ dsh plugin --profile desktop add dsh-raccoon-connect
 凭据仍在有效期内，关掉 App 照样能用。只有三种情况需要打开 App：首次登录、凭据失效/被吊销、切换账号。
 
 **支持哪些 DSH 版本？**
-本 fork 支持 `0.2.1-rc.1` – `0.2.x`（实测 `0.2.1-rc.2`）。上游 0.1.x 线请用[上游仓库](https://github.com/liudapeng0311/dsh-raccoon-work)。
+本 fork 面向 `0.3.x`（`0.3.0-rc.1` 起，实测 `0.3.0-rc.3`），同时保留 `0.2.1-rc.1` – `0.2.x` 的兼容范围（0.2.x 线由 `0.2.6` 实测）。
+上游 0.1.x 线请用[上游仓库](https://github.com/liudapeng0311/dsh-raccoon-work)。
 装错世代会被 DSH 的兼容性校验拒绝——这是保护，不是故障。
 
 **和 `dsh-connect-sensenova-token-plan` 有什么区别？**
@@ -84,7 +85,7 @@ dsh plugin --profile desktop add dsh-raccoon-connect
 
 - **思考内容**：上游把思考放在非标准的 `delta.reasoning_content` 字段里，插件原样透传，DSH 侧照常显示 reasoning 流。
 
-- **信息查看与刷新**：设置 → 插件 → 「商汤小浣熊」卡片显示账号、身份（个人/企业）、令牌有效期、剩余积分、当前模型列表来源（实时 / 已保存 / 内置兜底）与最近一次失败原因，也可以手动刷新模型列表。
+- **信息查看与刷新**：设置里的「商汤小浣熊」设置页（插件页里 `dsh-raccoon-connect` 的 `llm-raccoon` 行详情也会显示该页）显示账号、身份（个人/企业）、令牌有效期、剩余积分、当前模型列表来源（实时 / 已保存 / 内置兜底）与最近一次失败原因，也可以手动刷新模型列表。
 
 - **推理等级探测**：卡片与输入框上都有「检测」入口，但**默认不做任何猜测**（见下文为什么它通常给出「不可校验」）。
 
@@ -109,18 +110,23 @@ dsh plugin --profile desktop add link:/path/to/dsh-raccoon-connect
 
 | 插件版本 | 要求的 DSH 核心 | Node | 实测 |
 |---|---|---|---|
-| `0.2.x`（本 fork） | `0.2.1-rc.1` – `0.2.9` 各预发布线的显式并集※ | `^22.19.0 \|\| >=24.0.0` | Windows + Desktop，`0.2.1-rc.2` ✅ |
+| `0.3.x`（本 fork） | `0.2.1-rc.1` – `0.2.9` 与 `0.3.0-rc.1` 起各预发布线的显式并集※ | `^24.22.3 \|\| >=26.13.1` | Windows + Web profile，`0.3.0-rc.3` ✅（0.2.x 线由 `0.2.6` 实测） |
+| `0.2.x`（本 fork，旧版） | `0.2.1-rc.1` – `0.2.9` 各预发布线的显式并集 | `^22.19.0 \|\| >=24.0.0` | Windows + Desktop，`0.2.1-rc.2` ✅ |
 | `0.1.x`（上游） | `0.1.5-rc.1` | 同上 | 上游只在 Web profile 验证过 |
 
 ※ **别把范围写成 `>=0.2.1-rc.1 <0.3`**。按 node-semver 规则，带预发布标签的版本只有在
 范围里存在「与自己 `major.minor.patch` 相同、且自身也带预发布标签」的比较符时才可能被接受；
 那样写实际**匹配不到 `0.2.2` 及以后的预发布内核**。`package.json` 里因此逐个列出：
-`>=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || … || >=0.2.9-rc.1 <0.3`。
-升级到新内核世代时，把这些分支一起前移（详见 `CHANGELOG` 的 0.2.1 一节）。
+`>=0.2.1-rc.1 <0.2.2-0 || >=0.2.2-rc.1 <0.2.3-0 || … || >=0.2.9-rc.1 <0.3 || >=0.3.0-rc.1 <0.4.0-0`。
+升级到新内核世代时，把这些分支一起前移（详见 `CHANGELOG` 的 0.2.1 与 0.3.0 两节）。
 
-本 fork 的实测范围：Windows、Desktop profile、DSH `0.2.1-rc.2`——插件能注册（`$DSH_HOME/.raccoon-host-heartbeat.json`）、
-模型分组出现在选择器、选中模型可正常收发。设置卡片走的是运行时桥接（新内核的 slot 联合类型不含它），
-卡片能否渲染未逐一验证；卡片缺席不影响模型服务。`dsh.client.platform` 仍声明为 `web`。
+本版本（0.3.0）的实测范围：Windows、Web profile、DSH `0.3.0-rc.3`（桌面端内置运行时，隔离 `DSH_HOME`）——
+插件注册成功（`$DSH_HOME/.raccoon-host-heartbeat.json`，`pluginVersion` 0.3.0）、拉取到实时模型目录、
+`/plugins/dsh-raccoon-connect/status` 经浏览器 Cookie 认证返回 200 与账号/积分/模型数据；
+客户端入口 `dsh-raccoon-connect` 出现在 `__DSH_BOOT__` 条目并带更新后的 `inject` 列表，bundle 能由内核正常提供。
+设置卡片改用 0.3.0 的 `settings.section` 设置页（`settings.plugins.tab` 已在 0.2.2-rc.3 删除）：
+设置导航会列出「商汤小浣熊」页，插件页对应行也会挂出该页；浏览器内页面的实际渲染未逐一验证。
+`dsh.client.platform` 仍声明为 `web`。
 
 ## 配置
 
@@ -217,7 +223,7 @@ node tools/vision-check.mjs        # 逐模型实测识图能力（随机色块�
 ## 致谢
 
 - [liudapeng0311/dsh-raccoon-work](https://github.com/liudapeng0311/dsh-raccoon-work)（MIT）— **本项目的上游**，
-  协议实现、令牌轮转、识图判定与探测逻辑均出自这里；本 fork 只补了 DSH 0.2.x 的内核适配。
+  协议实现、令牌轮转、识图判定与探测逻辑均出自这里；本 fork 只补了 DSH 0.2.x – 0.3.x 的内核适配。
 - [corrinehu/dsh-workbuddy-connect](https://github.com/corrinehu/dsh-workbuddy-connect)（MIT）— DSH provider 插件结构与 shim/探测范式的参照。
 - [franksong2702/dsh-codex-connect](https://github.com/franksong2702/dsh-codex-connect)（Apache-2.0）— provider 注册方式的参照。
 
