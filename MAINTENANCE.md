@@ -71,7 +71,7 @@ Gitee 的推送很稳，GitHub 的推送经常被重置——所以流程建议�
      客户端跑在 React 19 上；类型与 `declare module` 用 `<包名>/client` 路径；
      `dsh.client.inject` 里的包名要跟 0.3.0 的包清单对齐（`dsh-client-ui-settings-plugins` 已删除）；
      `settings.configure` 要显式传所属 fiber（在 `ctx.inject` 的子上下文里调用时）。
-4. **跑测试**：`npx vitest run`，必须全绿（当前 196 个）。
+4. **跑测试**：`npx vitest run`，必须全绿（当前 198 个）。
 5. **构建**：`npx tsdown`。产物 `lib/` **要入库**——DSH 的 `github:` 安装源不跑 `prepack`，
    `lib/` 不入库的话别人装完就是坏的。
 6. **发版**：见下「发版流程」。

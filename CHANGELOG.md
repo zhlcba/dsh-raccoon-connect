@@ -65,13 +65,25 @@
   `settings.plugins.tab`，条目 id/label/inject 正确，探测控件与本地化命名空间照常注册。
 - `tests/plugin-card.spec.ts` 为 React 19 补 `IS_REACT_ACT_ENVIRONMENT`，消除 `act()` 环境告警。
 
+**6. 凭据路径兜底与推理等级探测返回体（实测后补充）**
+
+- 凭据查找：`desktopAuthCandidatesFor` 在未设置 `RACCOON_AUTH_FILE` / `BOX_AGENT_CONFIG_DIR` 时，
+  除默认的 `~/.box-agent/config/auth.json` 外再兜底 `~/.office-raccoon/agent/config/auth.json`
+  （新版商汤小浣熊桌面端使用的目录，和 `client-identity` 探测的 `%APPDATA%/office-raccoon` 同源）。
+  修复正常启动（没有 agent 环境里的 `BOX_AGENT_CONFIG_DIR`）时设置卡片显示「未登录」的问题。
+- 推理等级探测：`RaccoonProbeService.probe()` 成功时改为返回 `{ ok: true, validation, efforts }`，
+  `/probe` 路由的 `probe` 动作返回 `{ ok: true, state: 'ok', validation, efforts }`，
+  与 `RaccoonProbeControl` 的期望一致。此前 host 只回 `{ ok: true }`，输入框里的「推理等级」检测
+  每次都会落进「检测未完成 · 点击重试」，而设置卡片里的同一操作因为只检查 HTTP 状态所以看似正常。
+- 新增 `tests/probe-service.spec.ts`（2 个用例）钉住返回体；`tests/auth.spec.ts` 更新为断言两个候选路径。
+
 ### 验证
 
 | 项 | 结果 |
 |---|---|
 | `tsc`（host） | ✅ 0 错误（对 0.3.0-rc.3 类型） |
 | `tsc`（client） | ✅ 0 错误 |
-| `vitest` | ✅ **196 / 196 通过**（11 个原有文件 + 新增的 client-registration） |
+| `vitest` | ✅ **198 / 198 通过**（12 个原有文件 + 新增的 client-registration、probe-service） |
 | `tsdown` 构建 | ✅ 通过（目标 node24.22.3） |
 | 兼容性校验范围 | ✅ `semver.satisfies('0.3.0-rc.3', peers, {includePrerelease:true})` 全部满足 |
 | 真实 DSH `0.3.0-rc.3` 装载 | ✅ 隔离 `DSH_HOME` 的 Web profile：插件注册（心跳 `pluginVersion: 0.3.0`）、拉取实时模型目录、`/plugins/dsh-raccoon-connect/status` 经 Cookie 认证返回 200（账号 / 积分 / 模型） |

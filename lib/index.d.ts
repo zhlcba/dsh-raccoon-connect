@@ -788,6 +788,12 @@ declare class RaccoonUpstreamClient {
 //#region src/probe.d.ts
 /** What a sweep concluded about the upstream's parameter handling. */
 type RaccoonProbeValidation = 'validating' | 'non-validating' | 'unknown';
+/** Outcome of one sweep. */
+interface RaccoonProbeOutcome {
+  validation: RaccoonProbeValidation;
+  /** Accepted levels; non-empty only for a `validating` upstream. */
+  efforts: readonly string[];
+}
 //#endregion
 //#region src/probe-store.d.ts
 /** One stored observation. */
@@ -839,9 +845,11 @@ declare class RaccoonProbeStore {
 //#region src/probe-service.d.ts
 /** Why a probe request did not run. */
 type RaccoonProbeRefusal = 'no-consent' | 'not-signed-in' | 'not-candidate';
-/** Outcome of a probe request. */
+/** Outcome of a probe request; a successful sweep reports what it concluded. */
 type RaccoonProbeResult = {
   ok: true;
+  validation: RaccoonProbeOutcome['validation'];
+  efforts: readonly string[];
 } | {
   ok: false;
   reason: RaccoonProbeRefusal;

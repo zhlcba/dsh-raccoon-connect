@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![DSH 内核](https://img.shields.io/badge/DSH-0.3.0--rc.1%20~%200.3.x-2f6f4f.svg)](#安装与版本对应)
-[![tests](https://img.shields.io/badge/tests-196%20passing-4b6fff.svg)](./CHANGELOG.md)
+[![tests](https://img.shields.io/badge/tests-198%20passing-4b6fff.svg)](./CHANGELOG.md)
 [![CI](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml/badge.svg)](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-raccoon-connect?color=cb3837)](https://www.npmjs.com/package/dsh-raccoon-connect)
 
@@ -145,7 +145,7 @@ dsh plugin --profile desktop add link:/path/to/dsh-raccoon-connect
 
 ## 令牌是怎么复用的，以及一个必须说清的副作用
 
-商汤小浣熊把登录态放在 `~/.box-agent/config/auth.json`（`BOX_AGENT_CONFIG_DIR` 可改位置），
+商汤小浣熊把登录态放在 `~/.box-agent/config/auth.json`（`BOX_AGENT_CONFIG_DIR` 可改位置；新版桌面端也常放在 `~/.office-raccoon/agent/config/auth.json`，插件会自动兜底查找，也可用配置里的 `authFile` 显式指定），
 访问令牌 3 小时过期，刷新令牌 30 天。它的刷新接口是**单次使用**语义：换一次令牌，新旧令牌一起轮转。
 
 因此插件的凭据策略与只读复用不同：

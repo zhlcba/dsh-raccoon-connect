@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![DSH kernel](https://img.shields.io/badge/DSH-0.3.0--rc.1%20~%200.3.x-2f6f4f.svg)](#install-and-version-mapping)
-[![tests](https://img.shields.io/badge/tests-196%20passing-4b6fff.svg)](./CHANGELOG.md)
+[![tests](https://img.shields.io/badge/tests-198%20passing-4b6fff.svg)](./CHANGELOG.md)
 [![CI](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml/badge.svg)](https://github.com/zhlcba/dsh-raccoon-connect/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-raccoon-connect?color=cb3837)](https://www.npmjs.com/package/dsh-raccoon-connect)
 
@@ -118,7 +118,7 @@ The two lists exist for a mis-tagged upstream row (see *Image input* above): a n
 
 ## How the credential is reused — and one side effect you should know about
 
-The desktop app keeps its sign-in in `~/.box-agent/config/auth.json` (relocatable with `BOX_AGENT_CONFIG_DIR`). Access tokens last 3 hours, refresh tokens 30 days, and its refresh endpoint is **single-use**: one refresh rotates the access *and* the refresh token together.
+The desktop app keeps its sign-in in `~/.box-agent/config/auth.json` (relocatable with `BOX_AGENT_CONFIG_DIR`; newer desktop builds store it under `~/.office-raccoon/agent/config/auth.json`, which the plugin now falls back to automatically — or pin it with the `authFile` setting). Access tokens last 3 hours, refresh tokens 30 days, and its refresh endpoint is **single-use**: one refresh rotates the access *and* the refresh token together.
 
 So the credential policy differs from a read-only reuse design:
 

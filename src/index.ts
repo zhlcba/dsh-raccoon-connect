@@ -603,7 +603,9 @@ export function apply(ctx: Context, config: Config): void {
         const model = action.model
         if (model === undefined || model === '') return { ok: false, error: 'model is required' }
         const result = await runtime.probeService.probe(model, true)
-        return result.ok ? { ok: true } : { ok: false, error: `probe not run: ${result.reason}` }
+        return result.ok
+          ? { ok: true, state: 'ok', validation: result.validation, efforts: result.efforts }
+          : { ok: false, error: `probe not run: ${result.reason}` }
       },
     })
     return () => dispose()
